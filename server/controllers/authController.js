@@ -154,3 +154,99 @@ export const verifyEmail=async (req,res)=>{
         }); 
     }
 }
+//check if user is authenticated
+export const isAuthenticated=async(req,res)=>{
+    try{  
+        return res.json({sucess:true});
+    }catch(error){
+        return res.json({
+            sucess:false,
+            message:error.message
+        });
+    }
+}
+
+//send password reset otp
+export const sendResetOtp=async (req,res)=>{
+    const {email}=req.body;
+    if(!email){
+        return res.json({
+            sucess:false,
+            message:"Email required"
+        });
+    }
+    try{
+        const user=await userModel.findOne({email});
+        if(!user){
+            return res.json({
+                sucess:false,
+                message:"User not Found"
+            });
+        }
+        const otp=String(Math.floor(100000+Math.random()*900000));
+        user.resetOtp=otp;
+        user.resetOtpExpireAt=Date.now()+15*60*1000;
+        await user.save();
+        const mailOption={
+            from:process.env.SENDER_EMAIL,
+            to:user.email,
+            subject:"Password reset OTP",
+            text:`Your OTP for resetting your password is ${otp}. Use this OTP to proceed with resetting your password.`
+        };
+        await transporter.sendMail(mailOption);
+        return res.json({
+            sucess:true,
+            message:"OTP Sent to your Email."
+        });
+    }catch(error){
+        return res.json({
+            sucess:false,
+            message:error.message
+        });
+    }
+}
+//reset your password
+export const resetPassword=async(req,res)=>{
+    const {email,otp,newPassword}=req.body;
+    if(!email||!otp||!newPassword){
+        return res.json({
+            sucess:false,
+            message:"email,OTP, and new password are required"
+        });
+    }
+    try{
+        const user=await userModel.findOne({email});
+        if(!user){
+            return res.json({
+                sucess:false,
+                message:"User not found"
+            });
+        }
+        if(user.resetOtp===""||user.resetOtp!==otp){
+            return res.json({
+                sucess:false,
+                message:"Invalid OTP"
+            });
+        }
+        if(user.resetOtpExpireAt<Date.now()){
+            return res.json({
+                sucess:false,
+                message:"OTP Expired"
+            });
+        }
+        const hashedPassword=await bcrypt.hash(newPassword,10);
+        user.password=hashedPassword;
+        user.resetOtpExpireAt=0;
+        user.resetOtp='';
+        await user.save();
+        return res.json({
+            sucess:true,
+            message:"Password has been reset sucessfully"
+        });
+    }catch{
+        return res.json({
+            sucess:false,
+            message:error.message
+        });
+    }
+}
