@@ -1,14 +1,19 @@
-import React from 'react'
-import NavBar from '../components/NavBar'
-import Header from '../components/Header'
+import React from "react";
+import NavBar from "../components/NavBar";
+import Header from "../components/Header";
 
 const Home = () => {
   return (
-    <div>
-      <NavBar/>
-      <Header/>
-    </div>
-  )
-}
+    <div className="min-h-screen bg-white">
 
-export default Home
+      <NavBar />
+
+      <div className="pt-24">
+        <Header />
+      </div>
+
+    </div>
+  );
+};
+
+export default Home;
